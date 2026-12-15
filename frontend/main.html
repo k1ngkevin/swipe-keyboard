@@ -16,6 +16,8 @@
       #keyboard {
         width: min(100%, 36rem);
         margin: 2rem auto;
+        touch-action: none;
+        user-select: none;
       }
 
       .row {
@@ -72,7 +74,11 @@
           <button data-key="m">M</button>
         </div>
       </div>
-      <button id="export-btn">Export Keys</button>
+      <div>
+        <button id="export-btn" type="button">Export Keys</button>
+        <button id="export-swipes-btn" type="button" disabled>Export Swipes</button>
+      </div>
+      <p id="swipe-status" role="status">Swipe across the keyboard to record a path.</p>
     </div>
   </body>
 </html>

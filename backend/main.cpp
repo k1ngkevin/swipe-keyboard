@@ -19,13 +19,37 @@ int main() {
     Keyboard keyboard = createKeyboard("backend/keyboard.csv");
     std::vector<WordTemplate> paths = generatePaths(words, keyboard);
 
-    const std::vector<Point> testPath{
-        {0.0, 0.0}, {2.0, 0.0}, {6.0, 0.0}, {6.0, 1.0}, {6.0, 4.0},
-    };
-    std::vector<Point> newPath = resample(testPath, 5);
+    std::vector<Point> swipePath;
 
-    for (const auto &point : newPath) {
-        std::cout << point << '\n';
+    std::ifstream swipeFile("backend/swipes.csv");
+    if (!swipeFile.is_open()) {
+        std::cout << "error opening file\n";
+        return 1;
     }
+
+    std::string x;
+    std::string y;
+    std::getline(swipeFile, x);
+    while (std::getline(swipeFile, x, ',') && std::getline(swipeFile, y)) {
+        swipePath.push_back(Point{std::stod(x), std::stod(y)});
+    }
+    if (swipePath.empty()) {
+        std::cerr << "No swipe points found in backend/swipes.csv\n";
+        return 1;
+    }
+
+    std::string closestWord = paths[0].word;
+    double closestWordScore = comparePath(swipePath, paths[0].path);
+
+    for (const auto &word : paths) {
+        auto currentScore = (comparePath(swipePath, word.path));
+        if (currentScore < closestWordScore) {
+            closestWord = word.word;
+            closestWordScore = currentScore;
+        }
+    }
+
+    // should be cat
+    std::cout << "predicted word: " << closestWord << '\n';
     return 0;
 }

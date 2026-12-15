@@ -1,7 +1,9 @@
 #include "word_paths.hpp"
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -50,25 +52,41 @@ std::vector<WordTemplate> generatePaths(std::vector<std::string> &words,
 }
 
 std::vector<Point> resample(const std::vector<Point> &path, int count) {
+    if (path.empty() || count <= 0) {
+        return {};
+    }
+    if (count == 1) {
+        return {path.front()};
+    }
+
+    const auto sampleCount = static_cast<std::size_t>(count);
     double totalDistance{0};
 
-    for (int i{1}; i < path.size(); i++) {
+    for (std::size_t i{1}; i < path.size(); i++) {
         totalDistance += path[i - 1].distanceTo(path[i]);
+    }
+    if (totalDistance == 0.0) {
+        return std::vector<Point>(sampleCount, path.front());
     }
 
     double spacing = totalDistance / (count - 1);
     double distanceToNextPoint2{spacing};
 
     std::vector<Point> newPath;
-    newPath.reserve(count);
+    newPath.reserve(sampleCount);
     newPath.push_back(path.front());
 
-    for (int i{1}; i < path.size(); i++) {
+    for (std::size_t i{1}; i < path.size() && newPath.size() < sampleCount - 1;
+         i++) {
         Point start = path[i - 1];
         const Point &end = path[i];
         double distanceToNextPoint1 = start.distanceTo(end);
+        if (distanceToNextPoint1 == 0.0) {
+            continue;
+        }
 
-        while (distanceToNextPoint2 <= distanceToNextPoint1) {
+        while (newPath.size() < sampleCount - 1 &&
+               distanceToNextPoint2 <= distanceToNextPoint1) {
             double t = distanceToNextPoint2 / distanceToNextPoint1;
             double x = start.x + t * (end.x - start.x);
             double y = start.y + t * (end.y - start.y);
@@ -78,9 +96,11 @@ std::vector<Point> resample(const std::vector<Point> &path, int count) {
             distanceToNextPoint1 -= distanceToNextPoint2;
             distanceToNextPoint2 = spacing;
         }
+
         distanceToNextPoint2 -= distanceToNextPoint1;
     }
 
+    newPath.resize(sampleCount, path.back());
     return newPath;
 }
 
@@ -88,6 +108,9 @@ double comparePath(const std::vector<Point> &path1,
                    const std::vector<Point> &path2, int count) {
     auto newPath1 = resample(path1, count);
     auto newPath2 = resample(path2, count);
+    if (newPath1.empty() || newPath2.empty()) {
+        return std::numeric_limits<double>::infinity();
+    }
     double totalDistance{0};
 
     for (int i{0}; i < count; i++) {
