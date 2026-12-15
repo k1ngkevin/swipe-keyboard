@@ -48,3 +48,51 @@ std::vector<WordTemplate> generatePaths(std::vector<std::string> &words,
 
     return wordPaths;
 }
+
+std::vector<Point> resample(const std::vector<Point> &path, int count) {
+    double totalDistance{0};
+
+    for (int i{1}; i < path.size(); i++) {
+        totalDistance += path[i - 1].distanceTo(path[i]);
+    }
+
+    double spacing = totalDistance / (count - 1);
+    double distanceToNextPoint2{spacing};
+
+    std::vector<Point> newPath;
+    newPath.reserve(count);
+    newPath.push_back(path.front());
+
+    for (int i{1}; i < path.size(); i++) {
+        Point start = path[i - 1];
+        const Point &end = path[i];
+        double distanceToNextPoint1 = start.distanceTo(end);
+
+        while (distanceToNextPoint2 <= distanceToNextPoint1) {
+            double t = distanceToNextPoint2 / distanceToNextPoint1;
+            double x = start.x + t * (end.x - start.x);
+            double y = start.y + t * (end.y - start.y);
+            newPath.push_back(Point{x, y});
+
+            start = newPath.back();
+            distanceToNextPoint1 -= distanceToNextPoint2;
+            distanceToNextPoint2 = spacing;
+        }
+        distanceToNextPoint2 -= distanceToNextPoint1;
+    }
+
+    return newPath;
+}
+
+double comparePath(const std::vector<Point> &path1,
+                   const std::vector<Point> &path2, int count) {
+    auto newPath1 = resample(path1, count);
+    auto newPath2 = resample(path2, count);
+    double totalDistance{0};
+
+    for (int i{0}; i < count; i++) {
+        totalDistance += newPath1[i].distanceTo(newPath2[i]);
+    }
+
+    return totalDistance / count;
+}
